@@ -60,5 +60,5 @@ ni representan evidencia clinica.
 
 ## Autoria
 
-- Sanchez Ramos Angela
-- Poma Mendoza Kiara
+- Sanchez Ramos Angela Daniela
+- Poma Mendoza Kiara Luana
