@@ -1,0 +1,401 @@
+---
+title: "Análisis estadístico de glucosa basal y hemoglobina glicosilada"
+author: "Angela Sánchez y Kiara Poma"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+    theme: readable
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 7,
+  fig.height = 5
+)
+
+library(ggplot2)
+library(knitr)
+
+datos <- read.csv("../datos/base_glucosa_hba1c.csv")
+
+modelo <- lm(HbA1c ~ Glucosa, data = datos)
+
+correlacion <- cor.test(
+  datos$Glucosa,
+  datos$HbA1c,
+  method = "pearson"
+)
+
+residuos <- residuals(modelo)
+ajustados <- fitted(modelo)
+prueba_shapiro <- shapiro.test(residuos)
+
+coeficientes <- summary(modelo)$coefficients
+intervalos <- confint(modelo)
+r2 <- summary(modelo)$r.squared
+```
+
+# 1. Introducción
+
+El análisis estadístico constituye una herramienta fundamental
+para interpretar información obtenida en el laboratorio clínico.
+En el área de bioquímica clínica, la glucosa basal y la
+hemoglobina glicosilada (HbA1c) son variables de interés para
+el estudio del metabolismo de la glucosa.
+
+El presente trabajo tiene como finalidad evaluar la relación
+estadística entre ambas variables mediante técnicas de
+estadística descriptiva, correlación de Pearson y regresión
+lineal simple, utilizando el software RStudio.
+
+Los datos empleados son simulados con fines académicos.
+Por tanto, los resultados no representan mediciones de
+pacientes reales ni constituyen evidencia clínica.
+
+# 2. Objetivos
+
+## 2.1. Objetivo general
+
+Evaluar la relación estadística entre glucosa basal y HbA1c
+mediante un modelo de regresión lineal simple.
+
+## 2.2. Objetivos específicos
+
+- Describir las características de la base de datos.
+- Calcular medidas estadísticas descriptivas.
+- Evaluar la correlación entre las variables.
+- Ajustar un modelo de regresión lineal.
+- Evaluar los supuestos del modelo.
+- Interpretar los resultados mediante tablas y gráficos.
+
+# 3. Materiales y métodos
+
+## 3.1. Diseño del análisis
+
+Se realizó un análisis cuantitativo, correlacional y
+demostrativo utilizando una base de datos simulada de
+120 registros.
+
+## 3.2. Variables de estudio
+
+- Glucosa basal: variable independiente, expresada en mg/dL.
+- HbA1c: variable dependiente, expresada en porcentaje.
+- Edad: expresada en años.
+- Sexo: variable cualitativa.
+- IMC: expresado en kg/m².
+
+## 3.3. Procedimiento
+
+La base de datos fue generada mediante R utilizando una
+semilla aleatoria fija para garantizar la reproducibilidad.
+
+Se efectuó un análisis descriptivo, una correlación de
+Pearson y un modelo de regresión lineal simple.
+
+Se evaluaron los residuos mediante gráficos diagnósticos
+y la prueba de Shapiro-Wilk.
+
+# 4. Descripción de la base de datos
+
+```{r dimensiones}
+cat("Número de registros:", nrow(datos))
+cat("\nNúmero de variables:", ncol(datos))
+```
+
+## 4.1. Estructura de los datos
+
+```{r estructura}
+str(datos)
+```
+
+## 4.2. Revisión de calidad
+
+```{r calidad}
+calidad <- data.frame(
+  Indicador = c(
+    "Registros",
+    "Valores faltantes",
+    "Registros duplicados"
+  ),
+  Resultado = c(
+    nrow(datos),
+    sum(is.na(datos)),
+    sum(duplicated(datos))
+  )
+)
+
+kable(calidad, caption = "Control de calidad de la base de datos")
+```
+
+# 5. Análisis estadístico descriptivo
+
+```{r descriptivos}
+variables <- datos[, c("Edad", "Glucosa", "HbA1c", "IMC")]
+
+tabla_descriptiva <- data.frame(
+  Variable = names(variables),
+  Media = sapply(variables, mean),
+  Desviacion_estandar = sapply(variables, sd),
+  Minimo = sapply(variables, min),
+  Maximo = sapply(variables, max)
+)
+
+tabla_descriptiva[, -1] <- round(
+  tabla_descriptiva[, -1], 2
+)
+
+kable(
+  tabla_descriptiva,
+  caption = "Estadística descriptiva de las variables cuantitativas"
+)
+```
+
+La tabla permite observar las medidas de tendencia central
+y dispersión de las variables cuantitativas.
+
+# 6. Análisis gráfico
+
+## 6.1. Distribución de glucosa
+
+```{r hist-glucosa}
+ggplot(datos, aes(x = Glucosa)) +
+  geom_histogram(
+    bins = 15,
+    fill = "steelblue",
+    color = "white"
+  ) +
+  labs(
+    title = "Distribución de glucosa basal",
+    x = "Glucosa (mg/dL)",
+    y = "Frecuencia"
+  ) +
+  theme_minimal()
+```
+
+## 6.2. Distribución de HbA1c
+
+```{r hist-hba1c}
+ggplot(datos, aes(x = HbA1c)) +
+  geom_histogram(
+    bins = 15,
+    fill = "darkorange",
+    color = "white"
+  ) +
+  labs(
+    title = "Distribución de hemoglobina glicosilada",
+    x = "HbA1c (%)",
+    y = "Frecuencia"
+  ) +
+  theme_minimal()
+```
+
+## 6.3. Relación entre glucosa y HbA1c
+
+```{r dispersion}
+ggplot(datos, aes(x = Glucosa, y = HbA1c)) +
+  geom_point(color = "steelblue", size = 2) +
+  geom_smooth(
+    method = "lm",
+    se = TRUE,
+    color = "red"
+  ) +
+  labs(
+    title = "Relación entre glucosa basal y HbA1c",
+    x = "Glucosa basal (mg/dL)",
+    y = "HbA1c (%)"
+  ) +
+  theme_minimal()
+```
+
+El gráfico de dispersión permite observar la dirección y
+la forma de la asociación entre las variables estudiadas.
+
+# 7. Correlación de Pearson
+
+```{r correlacion}
+correlacion
+```
+
+El coeficiente de correlación obtenido fue
+`r round(unname(correlacion$estimate), 3)`.
+
+El valor p fue `r format.pval(correlacion$p.value, digits = 3)`.
+
+```{r interpretacion-cor, results='asis'}
+r <- unname(correlacion$estimate)
+
+fuerza <- if (abs(r) < 0.30) {
+  "débil"
+} else if (abs(r) < 0.70) {
+  "moderada"
+} else {
+  "fuerte"
+}
+
+direccion <- if (r > 0) {
+  "positiva"
+} else if (r < 0) {
+  "negativa"
+} else {
+  "nula"
+}
+
+cat(
+  "La correlación observada fue ",
+  direccion, " y de magnitud ", fuerza,
+  ". Esta asociación describe los datos simulados."
+)
+```
+
+# 8. Ajuste del modelo de regresión lineal
+
+Se ajustó el siguiente modelo:
+
+HbA1c = β0 + β1(Glucosa) + error
+
+```{r modelo}
+summary(modelo)
+```
+
+## 8.1. Tabla de coeficientes
+
+```{r tabla-coeficientes}
+tabla_coeficientes <- data.frame(
+  Coeficiente = names(coef(modelo)),
+  Estimacion = coef(modelo),
+  Limite_inferior = intervalos[, 1],
+  Limite_superior = intervalos[, 2]
+)
+
+tabla_coeficientes[, -1] <- round(
+  tabla_coeficientes[, -1], 4
+)
+
+kable(
+  tabla_coeficientes,
+  caption = "Coeficientes e intervalos de confianza del modelo"
+)
+```
+
+## 8.2. Interpretación del modelo
+
+El coeficiente de determinación fue
+R² = `r round(r2, 4)`.
+
+El coeficiente de regresión correspondiente a la glucosa
+fue `r round(coef(modelo)[2], 4)`.
+
+Esto representa el cambio promedio estimado en HbA1c
+por cada incremento de 1 mg/dL de glucosa basal,
+dentro del modelo ajustado.
+
+El valor p del coeficiente de glucosa fue
+`r format.pval(coeficientes[2, 4], digits = 3)`.
+
+La significancia estadística se interpreta considerando
+un nivel de significancia de 0.05.
+
+# 9. Diagnóstico del modelo
+
+## 9.1. Gráficos diagnósticos
+
+```{r diagnosticos, fig.height=7}
+par(mfrow = c(2, 2))
+plot(modelo)
+par(mfrow = c(1, 1))
+```
+
+## 9.2. Normalidad de los residuos
+
+```{r shapiro}
+prueba_shapiro
+```
+
+```{r interpretacion-shapiro, results='asis'}
+if (prueba_shapiro$p.value > 0.05) {
+  cat(
+    "No se encontró evidencia estadística suficiente ",
+    "para rechazar la hipótesis de normalidad de los residuos."
+  )
+} else {
+  cat(
+    "Se encontró evidencia estadística de desviación ",
+    "respecto a la normalidad de los residuos."
+  )
+}
+```
+
+La prueba debe interpretarse junto con el gráfico Q-Q,
+considerando también el tamaño de la muestra.
+
+## 9.3. Evaluación de supuestos
+
+Se revisaron los gráficos diagnósticos para evaluar:
+
+- Linealidad.
+- Normalidad aproximada de los residuos.
+- Homocedasticidad.
+- Observaciones potencialmente influyentes.
+
+La adecuación del modelo depende de la revisión conjunta
+de estos criterios.
+
+# 10. Discusión
+
+El análisis permitió estudiar la asociación entre glucosa
+basal y HbA1c mediante herramientas estadísticas
+implementadas en RStudio.
+
+Los resultados deben interpretarse considerando que
+la base de datos fue generada artificialmente y que
+la relación entre las variables fue incorporada
+intencionalmente durante la simulación.
+
+Por ello, el modelo demuestra el procedimiento
+estadístico, pero no permite establecer conclusiones
+clínicas ni extrapolar los resultados a una población real.
+
+# 11. Conclusiones
+
+1. Se construyó una base de datos simulada de 120 registros
+   para desarrollar un análisis estadístico reproducible.
+
+2. Se describieron las variables mediante medidas
+   estadísticas y representaciones gráficas.
+
+3. Se evaluó la relación entre glucosa basal y HbA1c
+   mediante correlación de Pearson.
+
+4. Se ajustó un modelo de regresión lineal simple y se
+   examinaron sus coeficientes y medidas de ajuste.
+
+5. Se realizaron procedimientos diagnósticos para
+   evaluar los supuestos del modelo.
+
+6. El estudio permitió demostrar la aplicación de RStudio
+   en el análisis de datos del área de laboratorio clínico.
+
+# 12. Consideraciones éticas
+
+Los datos empleados fueron simulados y no corresponden
+a personas reales. No se utilizaron historias clínicas,
+identificadores personales ni resultados de pacientes.
+
+Los resultados tienen finalidad exclusivamente académica
+y metodológica.
+
+# 13. Referencias
+
+R Core Team. R: A language and environment for
+statistical computing. Vienna: R Foundation for
+Statistical Computing.
+
+RStudio Team. RStudio: Integrated Development Environment
+for R. Posit Software.
+
